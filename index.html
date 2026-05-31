@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SOL/USDT Testnet Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0e14;
+      --card: rgba(17, 22, 30, 0.85);
+      --text: #e8ecf1; --text2: #c5cdd8; --muted: #5c6a7a;
+      --bull: #00e676; --bull-dim: rgba(0, 230, 118, 0.15);
+      --bear: #ff3d57; --bear-dim: rgba(255, 61, 87, 0.15);
+      --accent2: #00bcd4;
+      --neutral: #7c4dff; --neutral-dim: rgba(124, 77, 255, 0.15);
+      --border: rgba(255, 255, 255, 0.06); --border2: rgba(255, 255, 255, 0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text);
+      min-height: 100vh; overflow-x: hidden;
+    }
+
+    /* === ANIMATED BACKGROUND === */
+    .bg-grid {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: linear-gradient(rgba(0,230,118,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,230,118,0.03) 1px, transparent 1px);
+      background-size: 60px 60px; animation: gridMove 20s linear infinite;
+    }
+    @keyframes gridMove { 0% { transform: translate(0, 0); } 100% { transform: translate(60px, 60px); } }
+    .bg-orb { position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0; }
+    .bg-orb-1 { width: 500px; height: 500px; top: -150px; right: -150px; background: radial-gradient(circle, rgba(0,230,118,0.08), transparent 70%); animation: orbFloat1 15s ease-in-out infinite; }
+    .bg-orb-2 { width: 400px; height: 400px; bottom: -100px; left: -100px; background: radial-gradient(circle, rgba(0,188,212,0.06), transparent 70%); animation: orbFloat2 18s ease-in-out infinite; }
+    @keyframes orbFloat1 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-40px, 30px) scale(1.1); } }
+    @keyframes orbFloat2 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(30px, -20px) scale(1.05); } }
+
+    /* === CONTAINER & LAYOUT === */
+    .container { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: 16px 14px 40px; }
+    
+    /* Desktop: 2-Column One-Screen Layout */
+    @media (min-width: 1024px) {
+      body { overflow: hidden; height: 100vh; }
+      .container {
+        max-width: 100%; height: 100vh; padding: 20px 30px;
+        display: grid; grid-template-columns: 1fr 1.5fr; gap: 20px;
+      }
+      header { grid-column: 1 / -1; }
+      .panel-left, .panel-right { display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+      .footer { grid-column: 1 / -1; }
+    }
+
+    /* Mobile default wrappers */
+    .panel-left, .panel-right { display: contents; }
+
+    /* === HEADER === */
+    header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .logo-icon { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, var(--bull), var(--accent2)); display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 700; color: #0a0e14; box-shadow: 0 4px 20px rgba(0,230,118,0.25); }
+    .header-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.1rem; font-weight: 700; letter-spacing: 0.5px; }
+    .header-sub { font-size: 0.65rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+    .badge-testnet { display: inline-flex; align-items: center; gap: 5px; font-size: 0.6rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; padding: 4px 10px; border-radius: 20px; background: rgba(0,230,118,0.1); color: var(--bull); border: 1px solid rgba(0,230,118,0.2); animation: badgePulse 3s ease-in-out infinite; }
+    @keyframes badgePulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,230,118,0.15); } 50% { box-shadow: 0 0 0 6px rgba(0,230,118,0); } }
+    .badge-testnet .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--bull); animation: dotBlink 2s ease-in-out infinite; }
+    @keyframes dotBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* === CARDS & COMPONENTS === */
+    .card { background: var(--card); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 14px; padding: 14px; transition: border-color 0.3s; }
+    .card:hover { border-color: var(--border2); }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .card-header-title { font-family: 'Space Grotesk', sans-serif; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .card-header-title i { font-size: 0.65rem; }
+
+    .info-bar { display: flex; align-items: center; gap: 8px; background: rgba(0,230,118,0.06); border: 1px solid rgba(0,230,118,0.12); border-radius: 8px; padding: 8px 12px; font-size: 0.7rem; color: var(--text2); }
+    .info-bar i { color: var(--bull); font-size: 0.8rem; }
+    .info-bar strong { color: var(--bull); }
+
+    /* === PRICE === */
+    .price-hero { display: flex; align-items: center; justify-content: space-between; }
+    .price-pair { font-family: 'Space Grotesk', sans-serif; font-size: 0.65rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+    .price-value { font-family: 'Space Grotesk', sans-serif; font-size: 2rem; font-weight: 700; letter-spacing: -1px; background: linear-gradient(135deg, var(--text), var(--text2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; transition: all 0.3s; }
+    .price-value.flash-bull { background: linear-gradient(135deg, var(--bull), #69f0ae); -webkit-background-clip: text; background-clip: text; }
+    .price-value.flash-bear { background: linear-gradient(135deg, var(--bear), #ff8a80); -webkit-background-clip: text; background-clip: text; }
+    .price-change { font-size: 0.75rem; font-weight: 600; margin-top: 2px; }
+    .conn-indicator { display: flex; align-items: center; gap: 6px; font-size: 0.65rem; font-weight: 500; }
+    .conn-dot { width: 8px; height: 8px; border-radius: 50%; transition: background 0.3s; }
+    .conn-dot.connected { background: var(--bull); box-shadow: 0 0 8px rgba(0,230,118,0.5); }
+    .conn-dot.loading { background: #ffc107; animation: dotBlink 0.6s infinite; }
+    .conn-dot.error { background: var(--bear); box-shadow: 0 0 8px rgba(255,61,87,0.5); }
+
+    /* === INDICATORS === */
+    .ind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ind-item { background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 10px; padding: 10px; transition: all 0.3s; }
+    .ind-item:hover { background: rgba(255,255,255,0.04); border-color: var(--border2); }
+    .ind-label { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin-bottom: 4px; display: flex; align-items: center; gap: 4px; }
+    .ind-label i { font-size: 0.55rem; }
+    .ind-val { font-family: 'Space Grotesk', sans-serif; font-size: 1.05rem; font-weight: 700; }
+    .ind-sub { font-size: 0.55rem; color: var(--muted); margin-top: 2px; }
+    .rsi-bar-wrap { width: 100%; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--bull), var(--muted) 40%, var(--muted) 60%, var(--bear)); margin-top: 6px; position: relative; }
+    .rsi-dot { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: white; border: 2px solid var(--bull); transform: translate(-50%, -50%); transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s; box-shadow: 0 0 6px rgba(255,255,255,0.3); }
+
+    /* === RISK === */
+    .risk-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .risk-item { text-align: center; padding: 10px 4px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 10px; }
+    .risk-label { font-size: 0.55rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); margin-bottom: 4px; }
+    .risk-val { font-family: 'Space Grotesk', sans-serif; font-size: 0.95rem; font-weight: 700; }
+    .risk-val.sl { color: var(--bear); } .risk-val.tp { color: var(--bull); } .risk-val.rr { color: var(--accent2); }
+    .btn-group { display: flex; gap: 8px; margin-top: 10px; }
+    .btn { flex: 1; padding: 12px 14px; border: none; border-radius: 10px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.5px; cursor: pointer; transition: all 0.3s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn i { font-size: 0.75rem; }
+    .btn-buy { background: linear-gradient(135deg, var(--bull), #00c853); color: #0a0e14; box-shadow: 0 4px 20px rgba(0,230,118,0.3); }
+    .btn-buy:hover:not(:disabled) { box-shadow: 0 6px 30px rgba(0,230,118,0.45); transform: translateY(-1px); }
+    .btn-wait { background: rgba(124,77,255,0.1); color: var(--neutral); border: 1px solid rgba(124,77,255,0.2); cursor: not-allowed; }
+    .btn-refresh { background: rgba(255,255,255,0.04); border: 1px solid var(--border2); color: var(--text2); flex: 0.4; }
+    .btn-refresh:hover { background: rgba(255,255,255,0.08); }
+    .btn-refresh.spinning i { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* === SIGNAL === */
+    .signal-card { background: var(--card); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 14px; padding: 18px; text-align: center; position: relative; overflow: hidden; transition: border-color 0.5s, box-shadow 0.5s; }
+    .signal-card.is-buy { border-color: rgba(0,230,118,0.3); box-shadow: 0 0 40px rgba(0,230,118,0.15); }
+    .signal-card.is-wait { border-color: rgba(124,77,255,0.15); box-shadow: 0 0 40px rgba(124,77,255,0.1); }
+    .signal-card.is-error { border-color: rgba(255,61,87,0.3); box-shadow: 0 0 40px rgba(255,61,87,0.15); }
+    .signal-bg-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 8rem; opacity: 0.03; pointer-events: none; }
+    .signal-card.is-buy .signal-bg-icon { opacity: 0.06; color: var(--bull); }
+    
+    .signal-top { display: flex; align-items: center; gap: 20px; text-align: left; }
+    .signal-ring { width: 80px; height: 80px; border-radius: 50%; flex-shrink: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+    .signal-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+    .signal-ring-circle { fill: none; stroke: rgba(255,255,255,0.05); stroke-width: 5; }
+    .signal-ring-progress { fill: none; stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s; }
+    .signal-ring-icon { font-size: 1.6rem; z-index: 1; }
+    
+    .signal-info { flex: 1; }
+    .signal-label { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); margin-bottom: 4px; }
+    .signal-text { font-family: 'Space Grotesk', sans-serif; font-size: 1.6rem; font-weight: 700; letter-spacing: 2px; }
+    .signal-text.bull { color: var(--bull); } .signal-text.bear { color: var(--bear); } .signal-text.neutral { color: var(--neutral); }
+    .signal-desc { font-size: 0.7rem; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+    .signal-pills { display: flex; gap: 6px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+    .signal-pill { font-size: 0.6rem; font-weight: 600; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px; }
+    .pill-on { background: var(--bull-dim); color: var(--bull); border: 1px solid rgba(0,230,118,0.2); }
+    .pill-off { background: rgba(255,255,255,0.03); color: var(--muted); border: 1px solid var(--border); }
+    .pill-on i, .pill-off i { font-size: 0.5rem; }
+
+    /* === JOURNAL === */
+    .journal-wrap { flex: 1; overflow-y: auto; margin-top: 6px; }
+    .journal-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; table-layout: fixed; }
+    .journal-table th { text-align: left; padding: 6px 4px; font-size: 0.55rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); border-bottom: 1px solid var(--border); }
+    .journal-table td { padding: 8px 4px; border-bottom: 1px solid var(--border); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .journal-table tbody tr { transition: background 0.2s; }
+    .journal-table tbody tr:hover { background: rgba(255,255,255,0.02); }
+    .status-badge { display: inline-flex; padding: 3px 6px; border-radius: 4px; font-size: 0.55rem; font-weight: 700; letter-spacing: 0.5px; }
+    .status-win { background: var(--bull-dim); color: var(--bull); } .status-open { background: rgba(0,188,212,0.12); color: var(--accent2); } .status-loss { background: var(--bear-dim); color: var(--bear); }
+    .empty-state { text-align: center; padding: 20px 10px; color: var(--muted); font-size: 0.75rem; }
+    
+    .btn-export { background: transparent; border: 1px solid var(--border2); color: var(--accent2); font-weight: 600; font-size: 0.6rem; padding: 4px 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all 0.3s; letter-spacing: 0.5px; font-family: 'Space Grotesk', sans-serif; text-transform: uppercase; }
+    .btn-export:hover { background: rgba(0,188,212,0.1); border-color: rgba(0,188,212,0.3); }
+
+    /* === FOOTER === */
+    .footer { text-align: center; padding-top: 10px; font-size: 0.65rem; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 8px; border-top: 1px solid var(--border); }
+    .dot-live { width: 6px; height: 6px; border-radius: 50%; background: var(--bull); animation: dotBlink 2s ease-in-out infinite; }
+
+    /* === TOAST === */
+    .toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 999; pointer-events: none; }
+    .toast { background: var(--bg); border: 1px solid var(--border2); border-radius: 10px; padding: 10px 16px; font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); animation: toastIn 0.4s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: auto; }
+    .toast.toast-out { animation: toastOut 0.3s ease-in forwards; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes toastOut { to { opacity: 0; transform: translateY(-20px); } }
+
+    /* === CUSTOM SCROLLBAR === */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+    /* === REDUCED MOTION === */
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+
+    /* === SMALL DESKTOP HEIGHT FIX === */
+    @media (min-width: 1024px) and (max-height: 750px) {
+      .signal-ring { width: 60px; height: 60px; }
+      .signal-text { font-size: 1.2rem; }
+      .ind-val { font-size: 0.9rem; }
+      .card { padding: 10px; }
+      .price-value { font-size: 1.6rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <div class="container">
+    <!-- Header (Full Width on Desktop) -->
+    <header>
+      <div class="header-left">
+        <div class="logo-icon">S</div>
+        <div>
+          <div class="header-title">SOL / USDT</div>
+          <div class="header-sub">Real-time Analysis</div>
+        </div>
+      </div>
+      <div class="badge-testnet"><span class="dot"></span> TESTNET</div>
+    </header>
+
+    <!-- Left Panel: Data & Risk -->
+    <div class="panel-left">
+      <div class="info-bar">
+        <i class="fas fa-flask"></i>
+        <span>Mode <strong>Testnet</strong> — Gratis, tanpa uang asli. Auto-refresh 3 detik.</span>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-header-title"><i class="fas fa-chart-line"></i> Harga Live</span>
+          <div class="conn-indicator" id="connStatus">
+            <span class="conn-dot loading"></span>
+            <span>Connecting...</span>
+          </div>
+        </div>
+        <div class="price-hero">
+          <div>
+            <div class="price-pair">Solana / Tether</div>
+            <div class="price-value" id="price">$0.00</div>
+            <div class="price-change" id="priceChange">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-header-title"><i class="fas fa-cogs"></i> Indikator Teknikal</span>
+        </div>
+        <div class="ind-grid">
+          <div class="ind-item">
+            <div class="ind-label"><i class="fas fa-arrow-trend-up"></i> Trend EMA</div>
+            <div class="ind-val" id="trend">—</div>
+            <div class="ind-sub" id="trendSub">EMA 9/21</div>
+          </div>
+          <div class="ind-item">
+            <div class="ind-label"><i class="fas fa-wave-square"></i> RSI (14)</div>
+            <div class="ind-val" id="rsi">—</div>
+            <div class="rsi-bar-wrap"><div class="rsi-dot" id="rsiDot" style="left:50%"></div></div>
+          </div>
+          <div class="ind-item">
+            <div class="ind-label"><i class="fas fa-volume-high"></i> Volume Ratio</div>
+            <div class="ind-val" id="volRatio">—</div>
+            <div class="ind-sub" id="volSub">vs avg 20 period</div>
+          </div>
+          <div class="ind-item">
+            <div class="ind-label"><i class="fas fa-arrows-up-down"></i> ATR (14)</div>
+            <div class="ind-val" id="atr">—</div>
+            <div class="ind-sub">Volatilitas</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-header-title"><i class="fas fa-shield-halved"></i> Risk Management</span>
+        </div>
+        <div class="risk-grid">
+          <div class="risk-item">
+            <div class="risk-label">Stop Loss</div>
+            <div class="risk-val sl" id="sl">—</div>
+          </div>
+          <div class="risk-item">
+            <div class="risk-label">Take Profit</div>
+            <div class="risk-val tp" id="tp">—</div>
+          </div>
+          <div class="risk-item">
+            <div class="risk-label">Risk/Reward</div>
+            <div class="risk-val rr" id="rr">—</div>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-wait" id="execBtn" disabled><i class="fas fa-lock"></i> Menunggu Sinyal</button>
+          <button class="btn btn-refresh" id="refreshBtn" onclick="manualRefresh()"><i class="fas fa-rotate"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Signal & Journal -->
+    <div class="panel-right">
+      <div class="signal-card is-wait" id="signalCard">
+        <div class="signal-bg-icon"><i class="fas fa-signal"></i></div>
+        <div class="signal-top">
+          <div class="signal-ring" id="signalRing">
+            <svg viewBox="0 0 100 100">
+              <circle class="signal-ring-circle" cx="50" cy="50" r="44"></circle>
+              <circle class="signal-ring-progress" id="signalProgress" cx="50" cy="50" r="44" stroke="var(--neutral)" stroke-dasharray="276.46" stroke-dashoffset="276.46"></circle>
+            </svg>
+            <div class="signal-ring-icon" id="signalIcon" style="color:var(--neutral)"><i class="fas fa-hourglass-half"></i></div>
+          </div>
+          <div class="signal-info">
+            <div class="signal-label">Sinyal Eksekusi</div>
+            <div class="signal-text neutral" id="signal">ANALYZING</div>
+            <div class="signal-desc" id="confidence">Menghitung indikator teknikal...</div>
+          </div>
+        </div>
+        <div class="signal-pills" id="signalPills">
+          <span class="pill-off" id="pillTrend"><i class="fas fa-xmark"></i> Trend</span>
+          <span class="pill-off" id="pillMom"><i class="fas fa-xmark"></i> Momentum</span>
+          <span class="pill-off" id="pillVol"><i class="fas fa-xmark"></i> Volume</span>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+        <div class="card-header">
+          <span class="card-header-title"><i class="fas fa-book"></i> Jurnal Trade</span>
+          <button class="btn-export" onclick="exportJournal()"><i class="fas fa-download"></i> Export</button>
+        </div>
+        <div class="journal-wrap">
+          <table class="journal-table">
+            <thead><tr><th>Waktu</th><th>Entry</th><th>SL / TP</th><th>Status</th></tr></thead>
+            <tbody id="journalBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer (Full Width on Desktop) -->
+    <div class="footer">
+      <span class="dot-live"></span>
+      <span id="lastUpdate">Memulai koneksi...</span>
+    </div>
+  </div>
+
+  <script>
+    /* ===== STATE ===== */
+    const state = {
+      candles: [],
+      tradeLog: JSON.parse(localStorage.getItem('sol_testnet_journal') || '[]'),
+      lastPrice: 0, prevPrice: 0, signalState: 'wait'
+    };
+
+    /* ===== UI REFERENCES ===== */
+    const $ = id => document.getElementById(id);
+    const UI = {
+      price: $('price'), priceChange: $('priceChange'), connStatus: $('connStatus'),
+      trend: $('trend'), trendSub: $('trendSub'), rsi: $('rsi'), rsiDot: $('rsiDot'),
+      volRatio: $('volRatio'), volSub: $('volSub'), atr: $('atr'),
+      signalCard: $('signalCard'), signalProgress: $('signalProgress'), signalIcon: $('signalIcon'),
+      signal: $('signal'), confidence: $('confidence'), signalPills: $('signalPills'),
+      pillTrend: $('pillTrend'), pillMom: $('pillMom'), pillVol: $('pillVol'),
+      sl: $('sl'), tp: $('tp'), rr: $('rr'), execBtn: $('execBtn'), refreshBtn: $('refreshBtn'), lastUpdate: $('lastUpdate')
+    };
+
+    renderJournal();
+
+    /* ===== TOAST ===== */
+    function showToast(message, icon = 'fa-circle-check', color = 'var(--bull)') {
+      const container = $('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.innerHTML = `<i class="fas ${icon}" style="color:${color}"></i> ${message}`;
+      container.appendChild(toast);
+      setTimeout(() => { toast.classList.add('toast-out'); setTimeout(() => toast.remove(), 300); }, 2500);
+    }
+
+    /* ===== BINANCE TESTNET API ===== */
+    const TESTNET_BASE = 'https://testnet.binance.vision';
+    let pollInterval;
+    const CIRCUMFERENCE = 2 * Math.PI * 44;
+
+    async function fetchData() {
+      try {
+        setConn('loading', 'Fetching...');
+        const response = await fetch(`${TESTNET_BASE}/api/v3/klines?symbol=SOLUSDT&interval=1m&limit=50`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        
+        const data = await response.json();
+        state.candles = data.map(k => ({ time: k[0], open: parseFloat(k[1]), high: parseFloat(k[2]), low: parseFloat(k[3]), close: parseFloat(k[4]), vol: parseFloat(k[5]) }));
+        state.prevPrice = state.lastPrice;
+        state.lastPrice = state.candles[state.candles.length - 1].close;
+        
+        setConn('connected', 'Connected');
+        evaluate();
+        
+        const now = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        UI.lastUpdate.textContent = `Update terakhir: ${now}`;
+      } catch (error) {
+        console.error('Fetch error:', error);
+        setConn('error', 'Error');
+        setSignalState('error');
+        UI.signal.textContent = 'API ERROR';
+        UI.signal.className = 'signal-text bear';
+        UI.confidence.textContent = error.message;
+      }
+    }
+
+    function setConn(status, text) {
+      const dot = UI.connStatus.querySelector('.conn-dot');
+      const label = UI.connStatus.querySelector('span:last-child');
+      dot.className = 'conn-dot ' + status;
+      label.textContent = text;
+    }
+
+    /* ===== INDICATORS ===== */
+    const ema = (data, period) => {
+      if (data.length < period) return null;
+      let k = 2 / (period + 1), val = data[0].close;
+      for (let i = 1; i < data.length; i++) val = (data[i].close * k) + (val * (1 - k));
+      return val;
+    };
+    const rsiCalc = (candles, period = 14) => {
+      if (candles.length < period + 1) return null;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) { const ch = candles[i].close - candles[i - 1].close; ch >= 0 ? gains += ch : losses += Math.abs(ch); }
+      let avgGain = gains / period, avgLoss = losses / period;
+      for (let i = period + 1; i < candles.length; i++) { const ch = candles[i].close - candles[i - 1].close; avgGain = (avgGain * (period - 1) + (ch > 0 ? ch : 0)) / period; avgLoss = (avgLoss * (period - 1) + (ch < 0 ? Math.abs(ch) : 0)) / period; }
+      return avgLoss === 0 ? 100 : 100 - (100 / (1 + avgGain / avgLoss));
+    };
+    const atrCalc = (candles, period = 14) => {
+      if (candles.length < period + 1) return null;
+      let trs = [];
+      for (let i = 1; i < candles.length; i++) trs.push(Math.max(candles[i].high - candles[i].low, Math.abs(candles[i].high - candles[i - 1].close), Math.abs(candles[i].low - candles[i - 1].close)));
+      let val = trs.slice(0, period).reduce((a, b) => a + b, 0) / period;
+      for (let i = period; i < trs.length; i++) val = (val * (period - 1) + trs[i]) / period;
+      return val;
+    };
+
+    /* ===== SIGNAL LOGIC ===== */
+    function evaluate() {
+      if (state.candles.length < 30) { UI.signal.textContent = 'LOADING DATA'; return; }
+
+      const last = state.candles[state.candles.length - 1];
+      const ema9 = ema(state.candles.slice(-30), 9), ema21 = ema(state.candles.slice(-30), 21);
+      if (ema9 === null || ema21 === null) return;
+      const rsiVal = rsiCalc(state.candles.slice(-40), 14);
+      if (rsiVal === null) return;
+      const avgVol = state.candles.slice(-20).reduce((a, b) => a + b.vol, 0) / 20;
+      const volRatio = avgVol > 0 ? last.vol / avgVol : 0;
+      const atrVal = atrCalc(state.candles.slice(-30), 14);
+      if (atrVal === null || atrVal === 0) return;
+
+      const trendBull = ema9 > ema21, momEntry = rsiVal >= 35 && rsiVal <= 55, volConfirm = volRatio >= 1.5;
+      const isBuy = trendBull && momEntry && volConfirm;
+      const confidence = volRatio >= 2.0 ? 'VERY HIGH' : 'HIGH';
+      const sl = (last.close - (2.5 * atrVal)).toFixed(2), tp = (last.close + (4 * atrVal)).toFixed(2);
+      const rr = ((tp - last.close) / (last.close - sl)).toFixed(2);
+
+      const priceEl = UI.price;
+      priceEl.textContent = '$' + last.close.toFixed(2);
+      priceEl.classList.remove('flash-bull', 'flash-bear');
+      if (state.prevPrice && last.close > state.prevPrice) {
+        priceEl.classList.add('flash-bull');
+        UI.priceChange.innerHTML = `<span style="color:var(--bull)"><i class="fas fa-caret-up"></i> +${(last.close - state.prevPrice).toFixed(2)}</span>`;
+      } else if (state.prevPrice && last.close < state.prevPrice) {
+        priceEl.classList.add('flash-bear');
+        UI.priceChange.innerHTML = `<span style="color:var(--bear)"><i class="fas fa-caret-down"></i> -${(state.prevPrice - last.close).toFixed(2)}</span>`;
+      } else { UI.priceChange.innerHTML = `<span style="color:var(--muted)">0.00</span>`; }
+      setTimeout(() => priceEl.classList.remove('flash-bull', 'flash-bear'), 600);
+
+      UI.trend.textContent = trendBull ? 'BULLISH' : 'BEARISH';
+      UI.trend.style.color = trendBull ? 'var(--bull)' : 'var(--bear)';
+      UI.trendSub.textContent = `EMA9: ${ema9.toFixed(2)} / 21: ${ema21.toFixed(2)}`;
+
+      UI.rsi.textContent = rsiVal.toFixed(1);
+      UI.rsi.style.color = rsiVal > 60 ? 'var(--bear)' : rsiVal < 40 ? 'var(--bull)' : 'var(--text2)';
+      const rsiPct = Math.max(0, Math.min(100, rsiVal));
+      UI.rsiDot.style.left = rsiPct + '%';
+      UI.rsiDot.style.borderColor = rsiVal > 60 ? 'var(--bear)' : rsiVal < 40 ? 'var(--bull)' : 'var(--text2)';
+
+      UI.volRatio.textContent = volRatio.toFixed(2) + 'x';
+      UI.volRatio.style.color = volRatio >= 1.5 ? 'var(--bull)' : 'var(--text2)';
+      UI.volSub.textContent = volRatio >= 1.5 ? 'Above average' : 'Below average';
+      UI.atr.textContent = '$' + atrVal.toFixed(2);
+
+      setPill(UI.pillTrend, trendBull); setPill(UI.pillMom, momEntry); setPill(UI.pillVol, volConfirm);
+
+      if (isBuy) {
+        setSignalState('buy');
+        UI.signal.textContent = 'BUY SIGNAL'; UI.signal.className = 'signal-text bull';
+        UI.confidence.textContent = `Konfluensi terpenuhi — Confidence: ${confidence}`;
+        UI.sl.textContent = '$' + sl; UI.tp.textContent = '$' + tp; UI.rr.textContent = '1:' + rr;
+        const progress = confidence === 'VERY HIGH' ? 0.9 : 0.7;
+        UI.signalProgress.style.strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+        UI.signalProgress.style.stroke = 'var(--bull)';
+        UI.signalIcon.innerHTML = '<i class="fas fa-arrow-trend-up"></i>'; UI.signalIcon.style.color = 'var(--bull)';
+        UI.execBtn.className = 'btn btn-buy'; UI.execBtn.disabled = false;
+        UI.execBtn.innerHTML = '<i class="fas fa-bolt"></i> Eksekusi BUY';
+        UI.execBtn.onclick = () => executeTrade(last.close, sl, tp, rr);
+      } else {
+        setSignalState('wait');
+        UI.signal.textContent = 'WAIT'; UI.signal.className = 'signal-text neutral';
+        const missing = [];
+        if (!trendBull) missing.push('Trend'); if (!momEntry) missing.push('Momentum'); if (!volConfirm) missing.push('Volume');
+        UI.confidence.textContent = `Menunggu konfluensi: ${missing.join(', ')}`;
+        UI.sl.textContent = '—'; UI.tp.textContent = '—'; UI.rr.textContent = '—';
+        UI.signalProgress.style.strokeDashoffset = CIRCUMFERENCE * 0.85; UI.signalProgress.style.stroke = 'var(--neutral)';
+        UI.signalIcon.innerHTML = '<i class="fas fa-hourglass-half"></i>'; UI.signalIcon.style.color = 'var(--neutral)';
+        UI.execBtn.className = 'btn btn-wait'; UI.execBtn.disabled = true;
+        UI.execBtn.innerHTML = '<i class="fas fa-lock"></i> Menunggu Sinyal';
+      }
+    }
+
+    function setSignalState(s) { state.signalState = s; UI.signalCard.className = 'signal-card' + (s === 'buy' ? ' is-buy' : s === 'error' ? ' is-error' : ' is-wait'); }
+    
+    function setPill(el, on) {
+      const labels = { pillTrend: 'Trend', pillMom: 'Momentum', pillVol: 'Volume' };
+      el.className = on ? 'signal-pill pill-on' : 'signal-pill pill-off';
+      el.innerHTML = on ? `<i class="fas fa-check"></i> ${labels[el.id]}` : `<i class="fas fa-xmark"></i> ${labels[el.id]}`;
+    }
+
+    function executeTrade(entry, sl, tp, rr) {
+      const trade = { time: new Date().toLocaleString('id-ID'), entry: parseFloat(entry), sl: parseFloat(sl), tp: parseFloat(tp), rr: parseFloat(rr), status: 'OPEN', pair: 'SOL/USDT', type: 'TESTNET' };
+      state.tradeLog.unshift(trade);
+      localStorage.setItem('sol_testnet_journal', JSON.stringify(state.tradeLog));
+      renderJournal();
+      UI.execBtn.innerHTML = '<i class="fas fa-check"></i> Trade Tercatat'; UI.execBtn.disabled = true;
+      showToast('Trade berhasil dicatat!', 'fa-circle-check', 'var(--bull)');
+      setTimeout(() => evaluate(), 1500);
+    }
+
+    function renderJournal() {
+      const tbody = $('journalBody');
+      if (state.tradeLog.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state">Belum ada trade tercatat</div></td></tr>`; return;
+      }
+      tbody.innerHTML = state.tradeLog.slice(0, 15).map(t => {
+        const statusClass = t.status === 'WIN' ? 'status-win' : t.status === 'OPEN' ? 'status-open' : 'status-loss';
+        const timeShort = t.time.includes(' ') ? t.time.split(' ').pop() : t.time;
+        return `<tr><td>${timeShort}</td><td style="font-family:'Space Grotesk',sans-serif;font-weight:600">$${t.entry}</td><td style="font-size:0.65rem;color:var(--muted)">$${t.sl}/$${t.tp}</td><td><span class="status-badge ${statusClass}">${t.status}</span></td></tr>`;
+      }).join('');
+    }
+
+    function exportJournal() {
+      if (state.tradeLog.length === 0) { showToast('Jurnal kosong.', 'fa-circle-exclamation', 'var(--bear)'); return; }
+      const blob = new Blob([JSON.stringify(state.tradeLog, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sol_testnet_journal_' + Date.now() + '.json'; a.click();
+      showToast('Jurnal berhasil di-export!', 'fa-file-arrow-down', 'var(--accent2)');
+    }
+
+    function manualRefresh() {
+      UI.refreshBtn.classList.add('spinning');
+      fetchData().finally(() => setTimeout(() => UI.refreshBtn.classList.remove('spinning'), 500));
+    }
+
+    /* ===== START ===== */
+    fetchData();
+    pollInterval = setInterval(fetchData, 3000);
+    window.addEventListener('beforeunload', () => { if (pollInterval) clearInterval(pollInterval); });
+  </script>
+</body>
+</html>
